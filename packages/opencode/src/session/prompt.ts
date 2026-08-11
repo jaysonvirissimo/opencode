@@ -429,6 +429,11 @@ const layer = Layer.effect(
 
       if (!task.command) return
 
+      // Synthetic user message to prevent certain reasoning models from erroring:
+      // creating an assistant message mid-loop without a following user message
+      // leaves thinking signatures missing, which errors on models like gemini.
+      // Wording must stay non-imperative — an open-ended "continue with your task"
+      // reads as user permission to act beyond the command's scope (#41866).
       const summaryUserMsg: SessionV1.User = {
         id: MessageID.ascending(),
         sessionID,
@@ -443,7 +448,7 @@ const layer = Layer.effect(
         messageID: summaryUserMsg.id,
         sessionID,
         type: "text",
-        text: "Summarize the task tool output above and continue with your task.",
+        text: `The /${task.command} command ran as a subtask and its output is shown above. Summarize that output for the user. The command's work is complete: do not take further actions or make changes unless the user explicitly requests them.`,
         synthetic: true,
       } satisfies SessionV1.TextPart)
     })
